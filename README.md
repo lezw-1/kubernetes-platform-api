@@ -12,11 +12,11 @@ FastAPI gateway that authenticates requests via Keycloak and exposes the platfor
 ### API
 
 - `GET /health` — readiness probe; returns `{ "status": "ok" }`
-- `POST /v1/multiagent` — creates a run; body: `{ "prompt": "string" }`; returns `{ "id": "uuid", "status": "pending" }`
-- `GET /v1/multiagent/{id}` — retrieves a run by id
+- `POST /v1/worker` — creates a run; body: `{ "prompt": "string" }`; returns `{ "id": "uuid", "status": "pending" }`
+- `GET /v1/worker/{id}` — retrieves a run by id
 
 ```bash
-curl -X POST http://localhost:8000/v1/multiagent \
+curl -X POST http://localhost:8000/v1/worker \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{"prompt": "What is Kubernetes?"}'
@@ -36,7 +36,7 @@ python src/main.py
 
 ### Run tests
 
-No external services required — MongoDB, Keycloak, and the multiagent service are all mocked.
+No external services required — MongoDB, Keycloak, and the worker service are all mocked.
 
 ```bash
 pip install -r requirements.txt
@@ -63,10 +63,12 @@ Deployment is fully automated via ArgoCD (managed in `kubernetes-gitops`).
 | Variable             | Default                    | Description                                    |
 |----------------------|-----------------------------|------------------------------------------------|
 | `MONGO_URL`           | `mongodb://localhost:27017` | MongoDB connection string                       |
+| `REDIS_URL`           | `redis://localhost:6379/0`  | Redis connection string, used for search_job bookkeeping |
+| `CELERY_POOL`         | `threads`                   | Must match the worker's pool (`prefork` or `threads`), so `delete_job` knows whether it can terminate a running task |
 | `IAM_API_HOST`        | `http://localhost:8080`     | Keycloak host, overridden by Helm per environment |
 | `IAM_SUBPATH`         | `/iam`                      | Keycloak subpath                                |
-| `MULTIAGENT_URL`      | `http://localhost:8001`     | Multiagent service URL                          |
-| `MULTIAGENT_TIMEOUT`  | `1200`                      | Multiagent request timeout, in seconds          |
+| `WORKER_URL`          | `http://localhost:8001`     | Worker service URL                              |
+| `WORKER_TIMEOUT`      | `1200`                      | Worker request timeout, in seconds              |
 | `PORT`                | `8000`                      | HTTP listen port                                |
 | `METRICS_PORT`        | `9000`                      | Prometheus metrics listen port                  |
 

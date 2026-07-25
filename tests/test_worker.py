@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 os.environ["MONGO_URL"] = "mongodb://localhost:27017"
 os.environ["IAM_API_HOST"] = "http://localhost:8080"
 os.environ["IAM_SUBPATH"] = "/iam"
-os.environ["MULTIAGENT_URL"] = "http://localhost:8001"
+os.environ["WORKER_URL"] = "http://localhost:8001"
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -37,30 +37,30 @@ def reset_mongo_mocks():
 # --- Validation tests ---
 
 def test_post_empty_prompt_returns_400():
-    """POST /v1/multiagent with empty prompt returns 400."""
-    resp = http_client.post("/v1/multiagent", json={"prompt": ""})
+    """POST /v1/worker with empty prompt returns 400."""
+    resp = http_client.post("/v1/worker", json={"prompt": ""})
     assert resp.status_code == 400
 
 
 def test_post_whitespace_prompt_returns_400():
-    """POST /v1/multiagent with whitespace-only prompt returns 400."""
-    resp = http_client.post("/v1/multiagent", json={"prompt": "   "})
+    """POST /v1/worker with whitespace-only prompt returns 400."""
+    resp = http_client.post("/v1/worker", json={"prompt": "   "})
     assert resp.status_code == 400
 
 
 def test_post_oversized_prompt_returns_400():
-    """POST /v1/multiagent with prompt >2000 chars returns 400."""
-    resp = http_client.post("/v1/multiagent", json={"prompt": "x" * 2001})
+    """POST /v1/worker with prompt >2000 chars returns 400."""
+    resp = http_client.post("/v1/worker", json={"prompt": "x" * 2001})
     assert resp.status_code == 400
 
 
 # --- Auth test ---
 
 def test_post_no_token_returns_403():
-    """POST /v1/multiagent without Authorization header returns 403 (missing credentials)."""
+    """POST /v1/worker without Authorization header returns 403 (missing credentials)."""
     app.dependency_overrides.pop(verify_token, None)
     try:
-        resp = http_client.post("/v1/multiagent", json={"prompt": "test"})
+        resp = http_client.post("/v1/worker", json={"prompt": "test"})
         assert resp.status_code == 403
     finally:
         app.dependency_overrides[verify_token] = lambda: None
@@ -69,10 +69,10 @@ def test_post_no_token_returns_403():
 # --- Happy-path tests ---
 
 def test_post_valid_prompt_returns_201():
-    """POST /v1/multiagent with valid prompt returns 201 with id and status."""
+    """POST /v1/worker with valid prompt returns 201 with id and status."""
     with patch.object(api_main, "_dispatch_run", new_callable=AsyncMock):
         resp = http_client.post(
-            "/v1/multiagent", json={"prompt": "research something"})
+            "/v1/worker", json={"prompt": "research something"})
     assert resp.status_code == 201
     data = resp.json()
     assert "id" in data
@@ -80,14 +80,14 @@ def test_post_valid_prompt_returns_201():
 
 
 def test_get_unknown_id_returns_404():
-    """GET /v1/multiagent/{id} for unknown id returns 404."""
-    api_main.db["multiagent"].find_one.return_value = None
-    resp = http_client.get("/v1/multiagent/nonexistent-id")
+    """GET /v1/worker/{id} for unknown id returns 404."""
+    api_main.db["worker"].find_one.return_value = None
+    resp = http_client.get("/v1/worker/nonexistent-id")
     assert resp.status_code == 404
 
 
 def test_get_known_id_returns_200_with_all_fields():
-    """GET /v1/multiagent/{id} for known id returns 200 with full document."""
+    """GET /v1/worker/{id} for known id returns 200 with full document."""
     doc = {
         "id": "abc123",
         "prompt": "test",
@@ -96,8 +96,8 @@ def test_get_known_id_returns_200_with_all_fields():
         "created_at": "2026-05-19T00:00:00+00:00",
         "updated_at": "2026-05-19T00:00:01+00:00",
     }
-    api_main.db["multiagent"].find_one.return_value = doc
-    resp = http_client.get("/v1/multiagent/abc123")
+    api_main.db["worker"].find_one.return_value = doc
+    resp = http_client.get("/v1/worker/abc123")
     assert resp.status_code == 200
     data = resp.json()
     assert data["id"] == "abc123"

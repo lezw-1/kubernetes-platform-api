@@ -1,4 +1,5 @@
-from pymongo import MongoClient
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 import uvicorn
 import logging
@@ -11,6 +12,8 @@ import prometheus_client
 
 load_dotenv()
 
+from database import MongoConnection, PromisesRepository
+from broker import RedisConnection, celery_app, SearchJobsQueue
 from routes import get_routes
 
 logging.basicConfig(
@@ -20,7 +23,29 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-app = FastAPI()
+# Shared MongoDB connection — connected at module load
+_connection = MongoConnection(os.environ["MONGO_URL"])
+# Promises repository — reuses the shared connection
+_promises_repo = PromisesRepository(_connection.db)
+# Shared Redis connection — used for search_job bookkeeping
+_redis_connection = RedisConnection(os.environ["REDIS_URL"])
+# Search jobs queue — dispatches and tracks promises-search jobs via Celery/Redis
+_search_jobs_queue = SearchJobsQueue(
+    _redis_connection.client,
+    celery_app,
+    worker_pool=os.environ.get("CELERY_POOL", "prefork"),
+)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Verify MongoDB and Redis are reachable before accepting traffic."""
+    _connection.ping()
+    _redis_connection.ping()
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -39,10 +64,8 @@ async def log_requests(request: Request, call_next):
     )
     return response
 
-mongo_client = MongoClient(os.environ["MONGO_URL"])
-agent_db = mongo_client["agent"]
-
-app.include_router(get_routes(agent_db))
+# This registers all API routes
+app.include_router(get_routes(_promises_repo, _search_jobs_queue))
 
 
 if __name__ == "__main__":
