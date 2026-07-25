@@ -1,4 +1,4 @@
-# Platform API — CI Pipeline
+# API — CI Pipeline
 #
 # Triggers:
 #   - Push to dev/staging/prod: build + push image
@@ -10,7 +10,7 @@
 #   - CF_CR_REGION:           Cloudfleet container registry region -> get via UI 'https://console.cloudfleet.ai/registry'
 #   - AUTH_IAM_SUBPATH:       IAM subpath (e.g. /iam)
 
-name: Build and Push Platform API
+name: Build and Push API
 
 on:
   push:
@@ -37,16 +37,16 @@ jobs:
           username: ${{ secrets.CF_ACCESS_TOKEN }}
           password: ${{ secrets.CF_ACCESS_TOKEN_SECRET }}
 
-      - name: Build and push platform-api
+      - name: Build and push api
         uses: docker/build-push-action@v6
         with:
           context: .
           file: ./Containerfile
           push: true
           tags: |
-            ${{ env.REGISTRY }}/platform-api:${{ env.IMAGE_TAG }}
-            ${{ env.REGISTRY }}/platform-api:${{ github.sha }}
+            ${{ env.REGISTRY }}/api:${{ env.IMAGE_TAG }}
+            ${{ env.REGISTRY }}/api:${{ github.sha }}
           build-args: |
             IAM_SUBPATH=${{ secrets.AUTH_IAM_SUBPATH }}
-          cache-to: type=gha,scope=platform-api,mode=max
-          cache-from: type=gha,scope=platform-api
+          cache-to: type=gha,scope=api,mode=max
+          cache-from: type=gha,scope=api

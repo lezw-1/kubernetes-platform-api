@@ -73,7 +73,7 @@ if __name__ == "__main__":
     prometheus_client.start_http_server(
         int(os.environ.get("METRICS_PORT", "8001")))
 
-    logger.info("Platform API of AI System started.")
+    logger.info("API of AI System started.")
     logger.info(
         "starting with: port=%s metrics_port=%s",
         os.environ.get("PORT", "8000"),

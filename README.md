@@ -1,4 +1,4 @@
-# kubernetes-platform-api
+# kubernetes-api
 
 FastAPI gateway that authenticates requests via Keycloak and exposes the platform's versioned REST API, backed by MongoDB.
 
@@ -27,8 +27,8 @@ curl -X POST http://localhost:8000/v1/worker \
 Requires `pyenv`, with the version in `.python-version` installed.
 
 ```bash
-pyenv virtualenv $(cat .python-version) ai-system-platform-api
-pyenv local ai-system-platform-api
+pyenv virtualenv $(cat .python-version) ai-system-api
+pyenv local ai-system-api
 cp .env.example .env
 pip install -r requirements.txt
 python src/main.py
@@ -46,7 +46,7 @@ python -m pytest tests/ -v
 ### Build image locally
 
 ```bash
-nerdctl build -t platform-api:local \
+nerdctl build -t api:local \
   --build-arg IAM_SUBPATH=/iam \
   -f Containerfile .
 ```
@@ -56,7 +56,7 @@ nerdctl build -t platform-api:local \
 Deployment is fully automated via ArgoCD (managed in `kubernetes-gitops`).
 
 - Push to `dev`/`staging`/`prod` → CI builds and pushes the image to the Cloudfleet registry, tagged with the branch name and commit SHA.
-- The `kubernetes-gitops` repo's `helm/apps/platform-api` values are **not** auto-updated by this pipeline yet — the image tag is bumped by hand there today.
+- The `kubernetes-gitops` repo's `helm/apps/api` values are **not** auto-updated by this pipeline yet — the image tag is bumped by hand there today.
 
 ### Runtime configuration
 
