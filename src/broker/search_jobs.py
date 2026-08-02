@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from uuid import uuid4
 
 from celery import Celery
 from celery.result import AsyncResult
@@ -49,13 +50,7 @@ class SearchJobsQueue:
             to_year: Upper bound (inclusive) of the year range.
             max_results: Max search results per query for this job.
         """
-        result = self._celery.send_task("promises.run", kwargs={
-            "politician": politician,
-            "from_year": from_year,
-            "to_year": to_year,
-            "max_results": max_results,
-        })
-        job_id = result.id
+        job_id = str(uuid4())
         now = datetime.now(timezone.utc).isoformat()
         self._redis.hset(f"search_job:{job_id}", mapping={
             "politician": politician or "",
@@ -65,6 +60,12 @@ class SearchJobsQueue:
             "created_at": now,
         })
         self._redis.sadd(_INDEX_KEY, job_id)
+        self._celery.send_task("promises.run", task_id=job_id, kwargs={
+            "politician": politician,
+            "from_year": from_year,
+            "to_year": to_year,
+            "max_results": max_results,
+        })
         return job_id
 
     def get_job(self, job_id: str) -> dict | None:
